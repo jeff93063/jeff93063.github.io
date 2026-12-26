@@ -17,13 +17,22 @@
 	<meta name="color-scheme" content="only light" />
 	<meta name="viewport" content="width=device-width, interactive-widget=resizes-content, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no" />
 	<script>
-	// UP TO DATE AS OF 2026-11-29
+	// ====TODO=====
+	// Restructure so that changing filters produces a filtered version of oneyData
+	// which is then used by both search and random
+
+	// UP TO DATE AS OF 2026-12-26
 	//========TOO LONG FOR ONE-OFF, WAIT FOR COMPLETE=======
 	// PEAK 2026-04-15
 	// TOMODACHI LIFE: LIVING THE DREAM 2026-07-08
 	// THE LAST OF US 2026-10-05
-	//=========CURRENT=====================================
 	// RESIDENT EVIL 9 REQUIEM 2026-10-19
+	//========CURRENT=======================================
+	// GTA VI 2026-11-30
+	// QUEEN'S DOMAIN 2026-12-04
+	// DISHONORED 2026-12-15
+	// I AM JESUS CHRIST 2026-12-23
+	// SEPTEMBER 7TH 2026-12-26
     
 const oneyData = [
 	//0:Title, 1:Date, 2:Length, 3:Friends, 4:YTCode, 5:Alt
@@ -172,7 +181,7 @@ const oneyData = [
 	['F.E.A.R.', '2018-10-12', '1:07', 'Zach, Tomar', 'ST5kmmun4f4'],
 	['Fall Guys', '2020-08-23', '0:31', 'Zach, Lyle, Tomar', 'itqbxwn67lU'],
 	['Fallout - New Vegas (2019)', '2019-02-10', '4:11', 'Tomar, Mick', 'ttZTd5pp0n4'],
-	['Fallout - New Vegas (2026)', '2026-03-27', '0:20,0:26', 'Tomar, Lyle', 'YJUKlRYlsog,Zi8VpyUMwcM'],
+	['Fallout - New Vegas (2026)', '2026-03-27', '2:54', 'Tomar, Lyle', 'm441QFGd0EA'],
 	['Family Guy - Video Game!', '2017-03-12', '0:16', 'Dingdong, Julian', '25CZ7Qkp40E'],
 	['Fan Game', '2020-06-28', '0:28', 'Zach, Tomar', 'NCMgy8nPi2M'],
 	['Fancy Pants Adventure', '2022-12-15', '0:43', 'Cory, Lyle', 'ZH2ttyJ03lo'],
@@ -655,22 +664,104 @@ Retrieved 2026-09-12, License - CC BY-SA 4.0
 <img src="foo.jpg" onerror="this.src='error.jpg';this.onerror='';">
 */
 
+function filterCheck(video){
+	let length = document.querySelector('input[name="length"]:checked');
+	let friends = document.querySelector('input[name="friends"]:checked');
+	// ======= LENGTH FILTERING ==========
+	let lengthArrRaw = video[2].split(",");
+	let hoursDecimal = 0;
+	for(j=0;j<lengthArrRaw.length;j++){
+		let timeSplit = lengthArrRaw[j].trim().split(":");
+		hoursDecimal += parseInt(timeSplit[0]);
+		hoursDecimal += timeSplit[1] / 60;
+	}
+	let lengthFound = false;
+	if(length.value == "all"){
+		lengthFound = true;
+	}
+	else if(length.value == "short"){
+		if(hoursDecimal < 1){
+			lengthFound = true;
+		}
+	}
+	else if(length.value == "med"){
+		if(hoursDecimal >= 1 && hoursDecimal < 4){
+			lengthFound = true;
+		}
+	}
+	else if(length.value == "long"){
+		if(hoursDecimal >= 4){
+			lengthFound = true;
+		}
+	}
+	// ======== FRIENDS FILTERING ============
+	let friendsArrRaw = video[3].split(",");
+	let friendsArr = friendsArrRaw.map(item => item.trim());
+	let friendsFound = false;
+	if(friends.value == "all"){
+		friendsFound = true;
+	}
+	else if(friends.value == "lt"){
+		if(friendsArr.includes("Lyle") || friendsArr.includes("Tomar")){
+			friendsFound = true;
+		}
+	}
+	else if(friends.value == "dj"){
+		if(friendsArr.includes("Dingdong") || friendsArr.includes("Julian")){
+			friendsFound = true;
+		}
+	}
+	else if(friends.value == "zach"){
+		if(friendsArr.includes("Zach")){
+			friendsFound = true;
+		}
+	}
+	else if(friends.value == "cory"){
+		if(friendsArr.includes("Cory")){
+			friendsFound = true;
+		}
+	}
+	// ======================================
+	if(friendsFound && lengthFound){
+		return true;
+	}
+	else{
+		return false;
+	}
+}
+
+
+function filterUpdate(){
+	let term = $("search").value.trim().toLowerCase();
+	if(term.length > 1){
+		search();
+	}
+	else{
+		randVid();
+	}
+}
 
 function randVid(){
 	$("search").value = "";
 	$("searchResults").innerHTML = "";
-	let r = Math.floor(Math.random() * (oneyData.length-1) + 1);
-	let ytidArr = oneyData[r][4].split(",");
+	let filteredOneyData = [];
+	for(i=0;i<oneyData.length;i++){
+		if(filterCheck(oneyData[i])){
+			filteredOneyData.push(oneyData[i]);
+		}
+	}
+	let r = Math.floor(Math.random() * (filteredOneyData.length-1) + 1);
+	let ytidArr = filteredOneyData[r][4].split(",");
 	let theButton = document.createElement("div");
 	$("searchResults").appendChild(theButton);
 	theButton.className = "imageContainer";
 	theButton.style.cssText += 'background-image:url("https://i.ytimg.com/vi/' + ytidArr[0] + '/hqdefault.jpg");';
-	theButton.innerHTML="<div>" + oneyData[r][0] + "<div>" + oneyData[r][2] + " | " + oneyData[r][1] + " | " + oneyData[r][3] + "</div></div>";
+	theButton.innerHTML="<div>" + filteredOneyData[r][0] + "<div>" + filteredOneyData[r][2] + " | " + filteredOneyData[r][1] + " | " + filteredOneyData[r][3] + "</div></div>";
 	if(ytidArr.length > 1){
-		theButton.onclick = function () { window.location.href="https://www.youtube.com/watch_videos?video_ids=" + oneyData[r][4]};
+		theButton.onclick = function () { window.location.href="https://www.youtube.com/watch_videos?video_ids=" + filteredOneyData[r][4]};
 	}
 	else{
-		theButton.onclick = function () { window.location.href="https://youtu.be/" + oneyData[r][4] + "?t=1s" };
+		theButton.onclick = function () { window.location.href="https://youtu.be/" + filteredOneyData[r][4] + "?t=1s" };
     }
 }
 
@@ -680,18 +771,20 @@ function search() {
 	if(term !== "" && term.length > 1){
 		for(i=0;i<oneyData.length;i++){
 			if(oneyData[i][0].toLowerCase().indexOf(term) !== -1){
-				let ytidArr = oneyData[i][4].split(",");
-				let theButton = document.createElement("div");
-				theButton.data = oneyData[i][4];
-				$("searchResults").appendChild(theButton);
-				theButton.className = "imageContainer";
-				theButton.style.cssText += 'background-image:url("https://i.ytimg.com/vi/' + ytidArr[0] + '/hqdefault.jpg");';
-				theButton.innerHTML="<div>" + oneyData[i][0] + "<div>" + oneyData[i][2] + " | " + oneyData[i][1] + " | " + oneyData[i][3] + "</div></div>";
-				if(ytidArr.length > 1){
-					theButton.onclick = function () { window.location.href="https://www.youtube.com/watch_videos?video_ids=" + this.data};
-				}
-				else{
-					theButton.onclick = function () { window.location.href="https://youtu.be/" + this.data + "?t=1s" };
+				if(filterCheck(oneyData[i])){
+					let ytidArr = oneyData[i][4].split(",");
+					let theButton = document.createElement("div");
+					theButton.data = oneyData[i][4];
+					$("searchResults").appendChild(theButton);
+					theButton.className = "imageContainer";
+					theButton.style.cssText += 'background-image:url("https://i.ytimg.com/vi/' + ytidArr[0] + '/hqdefault.jpg");';
+					theButton.innerHTML="<div>" + oneyData[i][0] + "<div>" + oneyData[i][2] + " | " + oneyData[i][1] + " | " + oneyData[i][3] + "</div></div>";
+					if(ytidArr.length > 1){
+						theButton.onclick = function () { window.location.href="https://www.youtube.com/watch_videos?video_ids=" + this.data};
+					}
+					else{
+						theButton.onclick = function () { window.location.href="https://youtu.be/" + this.data + "?t=1s" };
+					}
 				}
 			}
 		}
@@ -715,7 +808,7 @@ body {
 	gap:.5em;
 	flex-direction:column;
 }
-input {
+input[type=text] {
 	appearance:unset;
 	box-sizing: border-box; /*fixes the problem where the 100% width with padding overlaps the container*/
 	min-width:2rem;
@@ -727,6 +820,32 @@ input {
 	padding:.5rem;
 	font-size: 1rem;
 	flex: 10 1 0;
+}
+input[type="radio"], input[type="checkbox"] {
+	vertical-align:middle;
+	margin-top:-.1rem;
+}
+label {
+	color: #ffffff;
+	background-color: #505050;
+	border:0px;
+	border-radius:.375rem;
+	padding:.15rem;
+	flex: auto 1 0;
+	text-align:center;
+	vertical-align:middle;
+	user-select: none;
+}
+fieldset {
+	border:none;
+	margin-bottom:0;
+	padding:0;
+	display:flex;
+	gap:.15rem;
+	flex-direction:row;
+}
+fieldset:first-child{
+	margin-bottom:.15rem;
 }
 button#random {
 	border-radius:.5rem;
@@ -785,10 +904,33 @@ div#searchResults {
 }
 	</style>
 </head>
-<body onload="randVid();">
+<body onload="randVid(); $('filtersForm').reset();">
 	<div id="controls">
 		<input type="text" id="search" onchange="search();" onkeyup="search();" /><!--&#x2315;-->
 		<button onclick="randVid();" id="random">&#8635;</button>
+	</div>
+	<div id="filters">
+		<form id="filtersForm">
+			<fieldset>
+				<label for="allLengths"><input type="radio" id="allLengths" name="length" value="all" onchange="filterUpdate();" checked />All</label>
+				<label for="short"><input type="radio" id="short" name="length" value="short" onchange="filterUpdate();" />Short</label>
+				<label for="med"><input type="radio" id="med" name="length" value="med" onchange="filterUpdate();" />Medium</label>
+				<label for="long"><input type="radio" id="long" name="length" value="long" onchange="filterUpdate();" />Long</label>
+			</fieldset>
+			<fieldset>
+				<label for="allFriends"><input type="radio" id="allFriends" name="friends" value="all" onchange="filterUpdate();" checked />All</label>
+				<label for="dj"><input type="radio" id="dj" name="friends" value="dj" onchange="filterUpdate();" />D&J</label>
+				<label for="lt"><input type="radio" id="lt" name="friends" value="lt" onchange="filterUpdate();" />L&T</label>
+				<label for="zach"><input type="radio" id="zach" name="friends" value="zach" onchange="filterUpdate();" />Zach</label>
+				<label for="cory"><input type="radio" id="cory" name="friends" value="cory" onchange="filterUpdate();" />Cory</label>
+			</fieldset>
+			<!--<fieldset>
+				<label for="dj"><input type="checkbox" id="dj" name="friends" value="dj" />D&J</label>
+				<label for="lt"><input type="checkbox" id="lt" name="friends" value="lt" />L&T</label>
+				<label for="zach"><input type="checkbox" id="zach" name="friends" value="zach" />Zach</label>
+				<label for="cory"><input type="checkbox" id="cory" name="friends" value="cory" />Cory</label>
+			</fieldset>-->
+		</form>
 	</div>
 	<div id="searchResults"></div>
 </body>
